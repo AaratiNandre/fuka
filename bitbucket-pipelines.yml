@@ -12,6 +12,10 @@ pipelines:
   default:
     - step:
         script: 
-          - echo $(`pwd`)
-          - ls $BITBUCKET_CLONE_DIR
+          - cd $BITBUCKET_CLONE_DIR
+          - export HOME_KADATH=$BITBUCKET_CLONE_DIR
           - echo $HOME_KADATH
+          - cd build_release
+          - mkdir -p build
+          - cd build && rm -rf *
+          - cmake -DPAR_VERSION=ON -DCMAKE_BUILD_TYPE=Release .. && make -j

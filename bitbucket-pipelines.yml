@@ -11,6 +11,7 @@ clone:
 pipelines:
   default:
     - step:
+        size: 2x
         script: 
           - cd $BITBUCKET_CLONE_DIR
           - export HOME_KADATH=$BITBUCKET_CLONE_DIR
@@ -18,4 +19,4 @@ pipelines:
           - cd build_release
           - mkdir -p build
           - cd build && rm -rf *
-          - cmake -DPAR_VERSION=ON -DCMAKE_BUILD_TYPE=Release .. && make -j
+          - cmake -DPAR_VERSION=ON -DCMAKE_BUILD_TYPE=Release .. && make -j4

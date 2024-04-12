@@ -102,12 +102,14 @@ int bns_xcts_regrid(config_t& bconfig, std::string output_fname) {
 	  std::cout << rmin << " " << rmax << std::endl;
 
     bconfig.set(BCO_PARAMS::RIN , i) = 0.5 * rmin;
-    bconfig.set(BCO_PARAMS::FIXED_R, i) = rmin;
+    bconfig.set(BCO_PARAMS::RMID, i) = rmin;
 
     r_max_tot = (rmax > r_max_tot) ? rmax : r_max_tot;
   }
-  bconfig.set(BCO_PARAMS::ROUT, NODES::BCO1) = (bconfig(BIN_PARAMS::DIST) / 2. - r_max_tot) / 3. + r_max_tot;
-  bconfig.set(BCO_PARAMS::ROUT, NODES::BCO2) = (bconfig(BIN_PARAMS::DIST) / 2. - r_max_tot) / 3. + r_max_tot;
+  const double rout_sep_est = (bconfig(BIN_PARAMS::DIST) / 2. - r_max_tot) / 3. + r_max_tot;
+  const double rout_max_est = bco_u::gold_ratio * r_max_tot;
+  bconfig.set(BCO_PARAMS::ROUT, NODES::BCO1) = (rout_sep_est > rout_max_est) ? rout_max_est : rout_sep_est;
+  bconfig.set(BCO_PARAMS::ROUT, NODES::BCO2) = bconfig(BCO_PARAMS::ROUT, NODES::BCO1);
   // end updating config vars
 
   // create old radius scalar field

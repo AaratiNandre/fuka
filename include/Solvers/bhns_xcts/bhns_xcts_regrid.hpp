@@ -118,7 +118,7 @@ inline int bhns_xcts_regrid(config_t& bconfig, std::string output_fname) {
     
     rmax = (rmax > bconfig(RMID, BCO2)) ? rmax : bconfig(RMID, BCO2);
     const double rout_sep_est = (bconfig(DIST) / 2. - rmax) / 3. + rmax;
-    const double rout_max_est = 1.5 * rmax;
+    const double rout_max_est = bco_u::gold_ratio * rmax;
     bconfig.set(ROUT, BCO1) = (rout_sep_est > rout_max_est) ? \
       rout_max_est : rout_sep_est;
     bconfig.set(ROUT, BCO2) = bconfig(ROUT,BCO1);

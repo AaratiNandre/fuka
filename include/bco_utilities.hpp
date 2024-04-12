@@ -535,16 +535,14 @@ void set_BH_bounds (ary_t& bounds, config_t& bconfig, const int bco, const bool 
  * By default, field is intended to be \partial_r^2(Psi).  
  * This has not been tested with other input fields.
  * 
- * @tparam T return type (double most likely)
  * @param[input]  field: e.g. \partial_r^2(Psi)
  * @param[input]  r0: fixed inner radius
  * @param[input]  r1: outer radius guess
  * @return r1: new shell radius
  */
-template<class T>
-T gen_shell_bound_radius(Scalar& field, T r0, T r1, 
-  T xc = 0., T threshold = 0.9, T fac = 1.) 
-{
+inline double gen_shell_bound_radius(Scalar& field, double r0, double r1, 
+  double xc = 0., double threshold = 0.9, double fac = 1.) {
+      
   auto reldiff = [](auto ref, auto cmp) {
     return 1. - cmp / ref;
   };
@@ -552,18 +550,24 @@ T gen_shell_bound_radius(Scalar& field, T r0, T r1,
   // Setup points relative to coordinate center
   Kadath::Point pt_r0(3);
   pt_r0.set(1) = xc + r0;
+  double const field_r0_init = field.val_point(pt_r0);
 
   Kadath::Point pt_r1(3);
   pt_r1.set(1) = xc + r1;
+  double field_r1 = field.val_point(pt_r1);
   // end point setup
 
   // relative difference of ddrP at both radii
   auto ddrP_rel_diff = std::abs(
     reldiff(
-      field.val_point(pt_r0),
-      field.val_point(pt_r1)
+      field_r0_init,
+      field_r1
     )
   );
+
+  if(ddrP_rel_diff < threshold) {
+    return r1;
+  }
 
   // relative difference to the desired threshold
   auto relth = std::abs(
@@ -573,46 +577,57 @@ T gen_shell_bound_radius(Scalar& field, T r0, T r1,
     )
   );
 
-  #ifdef DEBUG
-  std::cout << "r0: " << r0 
-            << "\t ddrP0: " << field.val_point(pt_r0)
-            << "\t P: " << pt_r0 << '\n'
-            << "r1: " << r1
-            << "\t ddrP1: " << field.val_point(pt_r1) << "\t ddrP_rel_diff: " << ddrP_rel_diff 
-            << "\t P: " << pt_r1 << '\n'
-            << "\t relth: " << relth << "\t r1 / r0: " << r1/r0 << '\n';
-  std::cout << pt_r0 << "," << pt_r1 << '\n';
-  #endif
+  Kadath::Point pt_r_next(3);
+  double r_next = r0 * gold_ratio;
+  pt_r_next.set(1) = xc + r_next;
+  double field_r_next = field.val_point(pt_r_next);
 
-  auto dr = r1 - r0;
+  // relative difference of ddrP at both r0 and
+  // minimum grid spacing
+  ddrP_rel_diff = std::abs(
+    reldiff(
+      field_r0_init,
+      field_r_next
+    )
+  );
   
-  if(ddrP_rel_diff > threshold) {
-    auto new_fac = 0.5 * fac;
-    r1 = r0 + dr * new_fac;
-    r1 = gen_shell_bound_radius(
-      field, 
-      r0, 
-      r1,
-      xc,
-      threshold,
-      new_fac
-    );
+  // If this grid already exceeds the threshold we have to use
+  // it since we cannot place grids any closer
+  // otherwise we try for larger grid spacing
+  if(ddrP_rel_diff >= threshold) {
+    return r_next;
   } else {
-    // If the radii are far enough apart we found a good radius
-    if(r1 / r0 > bco_utils::gold_ratio)
-      return r1;
-    else { 
-      auto new_fac = fac + fac * 0.1;
-      r1 = r0 + (1. / fac) * dr * new_fac;
-      r1 = gen_shell_bound_radius(
-        field, 
-        r0, 
-        r1,
-        xc,
-        threshold,
-        new_fac
-      );
+    r0 = r_next;
+  }
+
+  constexpr int Nmax = 100;
+  int n = 0;
+  while(ddrP_rel_diff >= threshold && n < Nmax) {
+    pt_r0.set(1) = xc + r0;
+    double field_r0 = field.val_point(pt_r0);
+
+    pt_r1.set(1) = xc + r1;
+    field_r1 = field.val_point(pt_r1);
+
+    r_next = (r0 + r1) / 2.0;
+    pt_r_next.set(1) = xc + r_next;
+    field_r_next = field.val_point(pt_r_next);
+
+    ddrP_rel_diff = std::abs(
+      reldiff(
+        field_r0_init,
+        field_r_next
+      )
+    );
+
+    if(ddrP_rel_diff < threshold) {
+      break;
     }
+
+    n++;
+  }
+  if(n >= Nmax) {
+    cout << "Bisection exited due to exceeding Nmax\n";
   }
   return r1;  
 }

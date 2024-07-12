@@ -703,6 +703,79 @@ std::vector<double> set_arb_bounds (config_t& bconfig, const int bco,
 }
 
 /**
+ * bco_utils::set_arb_boundsv3
+ *
+ * Generate bounds for the local shells around compact objects using
+ * \partial_r^2(Psi) for binary initial data
+ * 
+ * @tparam config_t Configurator type
+ * @param[input]  bconfig: Configurator
+ * @param[input]  ddrconf_sol: Estimate or true solution of \partial_r^2(Psi)
+ * @param[input]  adapted_dom_sol: domain index of the inner adapted boundary
+ * @param[input]  threshold: the threshold to meet when finding a shell radius
+ * @return bounds: vector of bounds
+ */
+template<typename config_t, class... idx_t>
+std::vector<double> set_arb_boundsv3 (config_t& bconfig, 
+  Scalar& ddrF, const int adapted_dom_sol, idx_t... BCOidx)  {
+  
+  // Generate a new vector for bounds
+  // FIXME: this ignores shells inside of NS'
+  std::vector<double> bounds;
+  bounds.push_back(bconfig(RIN, BCOidx...));
+  bounds.push_back(bconfig(RMID, BCOidx...));
+
+  auto adapted_dom(ddrF.get_space().get_domain(adapted_dom_sol));
+  
+  // Coordinate centered point
+  Kadath::Point pt(adapted_dom->get_center());
+  double xc{pt(1)};
+  
+  // Initial radii starting at the inner adapted radius on the
+  // equitorial plane since this should be the largest radius
+  auto r0{get_radius(adapted_dom, INNER_EQUI)};
+  // We only add shells out to ROUT
+  auto r1{bconfig(ROUT, BCOidx...)};
+  auto Rout{r1};
+
+  bool init=true;
+
+  // some upper bound that should never be hit!
+  auto max_shells = std::ceil((Rout - r0)/(2.* r0));
+  for(auto i = 1; i < max_shells; ++i) {
+
+    pt.set(1) = xc + r0;
+    double ddrF_val = ddrF.val_point(pt);
+    double logddrF = std::log(std::fabs(ddrF_val)+1e-12);
+    
+    r1 = r0 * pow(bco_utils::gold_ratio, i);
+
+    // stop looking for shells once \partial_r^2 \Psi
+    // is roughly flat
+    // FIXME:? this will fail at local extrema!
+    if (logddrF <= -2 || ( r1 > Rout - 2. * bco_utils::gold_ratio)) {
+      break;
+    }
+
+    bounds.push_back(r1);
+
+    if(i == max_shells - 1){
+      std::cerr << "Max iterations hit in setting CO bounds. Something went very wrong!\n";
+      std::cerr << "r0: "  << r0 << '\n'
+                << "r1: "  << r1 << '\n'
+                << "max_shells: " << max_shells << '\n';
+      // std::_Exit(EXIT_FAILURE);
+    }
+  }
+  // Add ROUT as the last bound
+  bounds.push_back(Rout);
+  bconfig(NSHELLS, BCOidx...) = bounds.size() - 3;
+  std::cout << "size: " << bounds.size() << '\n';
+  std::cout << "shells: " << bounds.size() - 3 << '\n';
+  return bounds;
+}
+
+/**
  * bco_utils::print_bounds
  *
  * helper function for printing domain boundaries in the readers - requires foreach compatible

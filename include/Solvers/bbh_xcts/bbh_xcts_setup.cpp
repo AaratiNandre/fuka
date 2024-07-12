@@ -13,26 +13,26 @@ namespace Kadath {
 namespace FUKA_Solvers {
 namespace bco_u = ::Kadath::bco_utils;
 /**
- * @brief 
- * 
- * @tparam config_t 
- * @param bconfig 
+ * @brief
+ *
+ * @tparam config_t
+ * @param bconfig
  */
 
 template<class config_t>
 void bbh_xcts_setup_bin_config(config_t& bconfig){
-  check_dist(bconfig(BIN_PARAMS::DIST), 
+  check_dist(bconfig(BIN_PARAMS::DIST),
     bconfig(BCO_PARAMS::MCH, NODES::BCO1), bconfig(BCO_PARAMS::MCH, NODES::BCO2));
 
   // Binary Parameters
   bconfig.set(BIN_PARAMS::REXT) = 2 * bconfig(BIN_PARAMS::DIST);
-  bconfig.set(BIN_PARAMS::Q) = bconfig(BCO_PARAMS::MCH, NODES::BCO2) 
+  bconfig.set(BIN_PARAMS::Q) = bconfig(BCO_PARAMS::MCH, NODES::BCO2)
                              / bconfig(BCO_PARAMS::MCH, NODES::BCO1);
-  
+
   // classical Newtonian estimate
-  bconfig.set(BIN_PARAMS::COM) = bco_u::com_estimate(bconfig(BIN_PARAMS::DIST), 
+  bconfig.set(BIN_PARAMS::COM) = bco_u::com_estimate(bconfig(BIN_PARAMS::DIST),
     bconfig(BCO_PARAMS::MCH, NODES::BCO1), bconfig(BCO_PARAMS::MCH, NODES::BCO2));
-  
+
   // obtain 3PN estimate for the global, orbital omega
   bco_u::KadathPNOrbitalParams(bconfig, \
         bconfig(BCO_PARAMS::MCH, NODES::BCO1), bconfig(BCO_PARAMS::MCH, NODES::BCO2));
@@ -50,7 +50,7 @@ void bbh_xcts_setup_space (config_t& bconfig) {
   std::array<std::string, 2> filenames;
 
   for(int i = 0; i < 2; ++i)
-    filenames[i] = solve_BH_from_binary(bconfig, bcos[i]);  
+    filenames[i] = solve_BH_from_binary(bconfig, bcos[i]);
 
   if(rank == 0)
     bbh_xcts_superimposed_import(bconfig, filenames);
@@ -65,7 +65,7 @@ void bbh_xcts_superimposed_import(config_t& bconfig, std::array<std::string, 2> 
   // load single BH configuration
   std::string bh1filename{BHfilenames[0]};
   kadath_config_boost<BCO_BH_INFO> BH1config(bh1filename);
-  
+
   std::string bh2filename{BHfilenames[1]};
   kadath_config_boost<BCO_BH_INFO> BH2config(bh2filename);
 
@@ -73,10 +73,10 @@ void bbh_xcts_superimposed_import(config_t& bconfig, std::array<std::string, 2> 
 }
 
 inline void bbh_xcts_setup_boosted_3d(
-  kadath_config_boost<BCO_BH_INFO>& BH1config, 
+  kadath_config_boost<BCO_BH_INFO>& BH1config,
   kadath_config_boost<BCO_BH_INFO>& BH2config,
   kadath_config_boost<BIN_INFO>& bconfig) {
-  
+
   std::string in_spacefile = BH1config.space_filename();
   FILE *ff1 = fopen(in_spacefile.c_str(), "r");
   Space_adapted_bh spacein1(ff1) ;
@@ -85,7 +85,7 @@ inline void bbh_xcts_setup_boosted_3d(
 	Vector       shiftin1(spacein1, ff1) ;
   fclose(ff1) ;
   bco_u::update_config_BH_radii(spacein1, BH1config, 1, confin1);
-  
+
   in_spacefile = BH2config.space_filename();
   FILE *ff2 = fopen(in_spacefile.c_str(), "r");
   Space_adapted_bh spacein2(ff2) ;
@@ -95,7 +95,7 @@ inline void bbh_xcts_setup_boosted_3d(
   fclose(ff2) ;
   bco_u::update_config_BH_radii(spacein2, BH2config, 1, confin2);
   // end opening old solutions
-  
+
   // update binary parameters - but save shell input
   const int nshells1 = bconfig(BCO_PARAMS::NSHELLS, NODES::BCO1);
   const int nshells2 = bconfig(BCO_PARAMS::NSHELLS, NODES::BCO2);
@@ -105,13 +105,13 @@ inline void bbh_xcts_setup_boosted_3d(
   }
   bconfig.set(BCO_PARAMS::NSHELLS, NODES::BCO1) = nshells1;
   bconfig.set(BCO_PARAMS::NSHELLS, NODES::BCO2) = nshells2;
-  
+
   const double r_max_tot = (bconfig(BCO_PARAMS::RMID, NODES::BCO1) > bconfig(RMID, NODES::BCO2)) ? \
     bconfig(BCO_PARAMS::RMID, NODES::BCO1) : bconfig(BCO_PARAMS::RMID, NODES::BCO2);
-  
+
   const double rout_sep_est = (bconfig(BIN_PARAMS::DIST) / 2. - r_max_tot) / 3. + r_max_tot;
   const double rout_max_est = 2. * bco_u::gold_ratio * r_max_tot;
-  
+
   bconfig.set(BCO_PARAMS::ROUT, NODES::BCO1) = (rout_sep_est > rout_max_est) ? rout_max_est : rout_sep_est;
   bconfig.set(BCO_PARAMS::ROUT, NODES::BCO2) = bconfig(BCO_PARAMS::ROUT, NODES::BCO1);
 
@@ -119,24 +119,24 @@ inline void bbh_xcts_setup_boosted_3d(
   std::vector<double> BH1_bounds;
   {
     auto ddrPsi(compute_ddrPsi(
-      spacein1, 
-      confin1, 
-      Metric_flat(spacein1, shiftin1.get_basis()), 
+      spacein1,
+      confin1,
+      Metric_flat(spacein1, shiftin1.get_basis()),
       {0,1}
     ));
-    BH1_bounds = bco_u::set_arb_bounds(bconfig, BCO1, ddrPsi, 2, 0.9);
+    BH1_bounds = bco_u::set_arb_bounds(bconfig, ddrPsi, 2, BCO1);
   }
   std::cout << "Bound1 done\n";
   bco_u::print_bounds("bh1",BH1_bounds);
   std::vector<double> BH2_bounds;
   {
     auto ddrPsi(compute_ddrPsi(
-      spacein2, 
-      confin2, 
-      Metric_flat(spacein2, shiftin2.get_basis()), 
+      spacein2,
+      confin2,
+      Metric_flat(spacein2, shiftin2.get_basis()),
       {0,1}
     ));
-    BH2_bounds = bco_u::set_arb_bounds(bconfig, BCO2, ddrPsi, 2, 0.9);
+    BH2_bounds = bco_u::set_arb_bounds(bconfig, ddrPsi, 2, BCO2);
   }
   std::cout << "Bound2 done\n";
   bco_u::print_bounds("bh2",BH2_bounds);
@@ -154,7 +154,7 @@ inline void bbh_xcts_setup_boosted_3d(
   Base_tensor basis(space, CARTESIAN_BASIS);
 
   auto interp_BH_fields = [&](auto& bhconf, auto& bhlapse, auto& bhshift, auto& bhspacein) {
-    const Domain_shell_outer_homothetic* old_bh_outer = 
+    const Domain_shell_outer_homothetic* old_bh_outer =
       dynamic_cast<const Domain_shell_outer_homothetic*>(bhspacein.get_domain(1));
     //Update BH fields based to help with interpolation later
     bco_u::update_adapted_field(bhconf, 2, 1, old_bh_outer, OUTER_BC);
@@ -163,13 +163,13 @@ inline void bbh_xcts_setup_boosted_3d(
       bco_u::update_adapted_field(bhshift.set(i), 2, 1, old_bh_outer, OUTER_BC);
 
   };
-  
+
   interp_BH_fields(confin1, lapsein1, shiftin1, spacein1);
   interp_BH_fields(confin2, lapsein2, shiftin2, spacein2);
-  
+
   double xc1 = bco_u::get_center(space, space.BH1);
   double xc2 = bco_u::get_center(space, space.BH2);
-  
+
   Scalar conf(space);
   conf.annule_hard();
 
@@ -179,10 +179,10 @@ inline void bbh_xcts_setup_boosted_3d(
   Vector shift(space, CON, basis);
   for (int i = 1; i <= 3; i++)
     shift.set(i).annule_hard();
-  
+
   const double bh1_invw4 = bco_u::set_decay(bconfig, NODES::BCO1);
   const double bh2_invw4 = bco_u::set_decay(bconfig, NODES::BCO2);
-  
+
   // start importing the fields from the single star
   int ndom = space.get_nbr_domains();
   for(int dom = 0; dom < ndom; dom++)
@@ -203,7 +203,7 @@ inline void bbh_xcts_setup_boosted_3d(
 			absol1.set(1) = (x - xc1);
 			absol1.set(2) = y;
 			absol1.set(3) = z;
-      double r2 = y * y + z * z; 
+      double r2 = y * y + z * z;
       double r2_1 = (x - xc1) * (x - xc1) + r2;
       double r4_1  = r2_1 * r2_1;
       double r4_invw4_1 = r4_1 * bh1_invw4;
@@ -226,7 +226,7 @@ inline void bbh_xcts_setup_boosted_3d(
         for (int i = 1; i <= 3; i++)
           shift.set(i).set_domain(dom).set(new_pos) = decay_1 * shiftin1(i).val_point(absol1) \
                                                     + decay_2 * shiftin2(i).val_point(absol2);
-   
+
       } else {
         // We have to set the compactified domain manually since the outer collocation point is always
         // at inf which is undefined numerically
@@ -236,7 +236,7 @@ inline void bbh_xcts_setup_boosted_3d(
       // loop over all colocation points
 		} while(new_pos.inc());
 	} //end importing fields
-  
+
   // safety to ensure excision region is empty
   auto clear_excision_region = [&] (int nuc) {
     for(int d = nuc; d < nuc+2; ++d) {
@@ -248,7 +248,7 @@ inline void bbh_xcts_setup_boosted_3d(
   };
   clear_excision_region(space.BH1);
   clear_excision_region(space.BH2);
-    
+
 	conf.std_base();
 	lapse.std_base();
   shift.std_base();

@@ -124,7 +124,7 @@ inline void bbh_xcts_setup_boosted_3d(
       Metric_flat(spacein1, shiftin1.get_basis()),
       {0,1}
     ));
-    BH1_bounds = bco_u::set_arb_bounds(bconfig, ddrPsi, 2, BCO1);
+    BH1_bounds = bco_u::set_arb_bounds(bconfig, BCO1, ddrPsi, 2);
   }
   std::cout << "Bound1 done\n";
   bco_u::print_bounds("bh1",BH1_bounds);
@@ -136,7 +136,7 @@ inline void bbh_xcts_setup_boosted_3d(
       Metric_flat(spacein2, shiftin2.get_basis()),
       {0,1}
     ));
-    BH2_bounds = bco_u::set_arb_bounds(bconfig, ddrPsi, 2, BCO2);
+    BH2_bounds = bco_u::set_arb_bounds(bconfig, BCO2, ddrPsi, 2);
   }
   std::cout << "Bound2 done\n";
   bco_u::print_bounds("bh2",BH2_bounds);
@@ -144,9 +144,6 @@ inline void bbh_xcts_setup_boosted_3d(
   // for out_bounds.size > 1 - add equi-distant shells
   for(int e = 0; e < out_bounds.size(); ++e)
     out_bounds[e] = bconfig(BIN_PARAMS::REXT) + e * 0.25 * bconfig(BIN_PARAMS::REXT);
-
-  bco_u::set_BH_bounds(BH1_bounds, bconfig, NODES::BCO1, true);
-  bco_u::set_BH_bounds(BH2_bounds, bconfig, NODES::BCO2, false);
 
   // create space containing the domain decomposition
   int type_coloc = CHEB_TYPE;

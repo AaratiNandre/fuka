@@ -115,8 +115,8 @@ int bbh_xcts_regrid(config_t& bconfig, std::string outputfile) {
   ));
   std::vector<double> BH1_bounds;
   std::vector<double> BH2_bounds;
-  BH1_bounds = set_arb_boundsv3(bconfig, ddrPsi, old_space.BH1+2, BCO1);
-  BH2_bounds = set_arb_boundsv3(bconfig, ddrPsi, old_space.BH2+2, BCO2);
+  BH1_bounds = set_arb_bounds(bconfig, BCO1, ddrPsi, old_space.BH1+2);
+  BH2_bounds = set_arb_bounds(bconfig, BCO2, ddrPsi, old_space.BH2+2);
 
   // Set radius of the excision boundary to the current radius so that the solver
   // starts from the originial solution

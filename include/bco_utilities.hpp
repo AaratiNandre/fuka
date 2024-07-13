@@ -543,7 +543,7 @@ void set_BH_bounds (ary_t& bounds, config_t& bconfig, const int bco, const bool 
  */
 template<class T>
 T gen_shell_bound_radius(Scalar& field, T r0, T r1, 
-  T xc = 0., T threshold = 0.9, T fac = 1.) 
+  T xc = 0., T threshold = 0.95, T fac = 1.) 
 {
   auto reldiff = [](auto ref, auto cmp) {
     return 1. - cmp / ref;
@@ -602,16 +602,7 @@ T gen_shell_bound_radius(Scalar& field, T r0, T r1,
     if(r1 / r0 > bco_utils::gold_ratio)
       return r1;
     else { 
-      auto new_fac = fac + fac * 0.1;
-      r1 = r0 + (1. / fac) * dr * new_fac;
-      r1 = gen_shell_bound_radius(
-        field, 
-        r0, 
-        r1,
-        xc,
-        threshold,
-        new_fac
-      );
+      return r0 * bco_utils::gold_ratio;
     }
   }
   return r1;  
@@ -753,7 +744,7 @@ std::vector<double> set_arb_boundsv3 (config_t& bconfig,
     // stop looking for shells once \partial_r^2 \Psi
     // is roughly flat
     // FIXME:? this will fail at local extrema!
-    if (logddrF <= -2 || ( r1 > Rout - 2. * bco_utils::gold_ratio)) {
+    if (logddrF <= -2 || ( Rout / r1 < bco_utils::gold_ratio)) {
       break;
     }
 

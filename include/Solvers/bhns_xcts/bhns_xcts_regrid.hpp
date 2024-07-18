@@ -161,10 +161,10 @@ inline int bhns_xcts_regrid(config_t& bconfig, std::string output_fname) {
     exclusion_doms, old_space.OUTER
   ));
   std::vector<double> NS_bounds {
-    bco_utils::set_arb_boundsv3(bconfig, drPsi, old_space.ADAPTEDNS+1, NODES::BCO1);
+    set_arb_boundsv3(bconfig, drPsi, old_space.ADAPTEDNS+1, NODES::BCO1)
   };
   std::vector<double> BH_bounds{
-    set_arb_boundsv3(bconfig, drPsi, old_space.ADAPTEDBH+1, NODES::BCO2);
+    set_arb_boundsv3(bconfig, drPsi, old_space.ADAPTEDBH+1, NODES::BCO2)
   };
 
   // Set radius of the excision boundary to the current radius so that the solver

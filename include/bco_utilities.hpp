@@ -598,7 +598,6 @@ T gen_shell_bound_radius(Scalar& field, T r0, T r1,
       new_fac
     );
   } else {
-    cout << ddrP_rel_diff << ", " << threshold << endl;
     // If the radii are far enough apart we found a good radius
     if(r1 / r0 > bco_utils::gold_ratio)
       return r1;
@@ -714,7 +713,10 @@ std::vector<double> set_arb_bounds (config_t& bconfig, const int bco,
  */
 template<typename config_t, class... idx_t>
 std::vector<double> set_arb_boundsv3 (config_t& bconfig,
-  Scalar& ddrF, const int adapted_dom_sol, idx_t... BCOidx)  {
+  Scalar& field, const int adapted_dom_sol, idx_t... BCOidx)  {
+  auto reldiff = [](auto ref, auto cmp) {
+    return 1. - cmp / ref;
+  };
 
   // Generate a new vector for bounds
   // FIXME: this ignores shells inside of NS'
@@ -722,40 +724,47 @@ std::vector<double> set_arb_boundsv3 (config_t& bconfig,
   bounds.push_back(bconfig(RIN, BCOidx...));
   bounds.push_back(bconfig(RMID, BCOidx...));
 
-  auto adapted_dom(ddrF.get_space().get_domain(adapted_dom_sol));
+  auto adapted_dom(field.get_space().get_domain(adapted_dom_sol));
 
   // Coordinate centered point
-  Kadath::Point pt(adapted_dom->get_center());
-  double xc{pt(1)};
+  Kadath::Point center_pt(adapted_dom->get_center());
+  double xc{center_pt(1)};
 
   // Initial radii starting at the inner adapted radius on the
   // equitorial plane since this should be the largest radius
   double rinit{get_radius(adapted_dom, INNER_EQUI)};
   double r0 = rinit * 2. * bco_utils::gold_ratio;
-  double r1{bconfig(ROUT, BCOidx...)};
+  double r1{r0};
   // We only add shells out to ROUT
-  auto Rout{r1};
+  auto Rout{bconfig(ROUT, BCOidx...)};
 
-
-  if(Rout / r0 > bco_utils::gold_ratio) {
+  static constexpr double powerlaw_fac = 1.855;
+  if(Rout / r0 > powerlaw_fac) {
     bounds.push_back(r0);
-    bool init=true;
+
+    // Setup points relative to coordinate center
+    Kadath::Point pt_r1(center_pt);
+    pt_r1.set(1)  = xc + r1;
+    double field_r1 = field.val_point(pt_r1);
+    // end point setup
 
     // some upper bound that should never be hit!
-    auto max_shells = std::ceil((Rout - r0)/(2.* r0));
+    auto max_shells = std::ceil((Rout - rinit)/(2.* rinit));
+
     for(auto i = 1; i < max_shells; ++i) {
+      double rm1 = r1;
+      double field_rm1 = field_r1;
 
-      pt.set(1) = xc + r0;
-      double ddrF_val = ddrF.val_point(pt);
-      double logddrF = std::log10(std::fabs(ddrF_val)+1e-12);
+      r1  = r0 * pow(powerlaw_fac, i);
+      pt_r1.set(1)  = xc + r1;
 
-      r1 = r0 * pow(1.855, i);
+      field_r1  = field.val_point(pt_r1);
 
       // stop looking for shells once \partial_r^2 \Psi
       // is roughly flat
       // FIXME:? this will fail at local extrema!
-      if (logddrF <= -3 || ( Rout / r1 < bco_utils::gold_ratio)) {
-        cout << ddrF_val << ", " << logddrF << ", " << r1 << endl;
+      if (std::fabs(field_r1) <= 1e-2 || ( Rout / r1 < bco_utils::gold_ratio)) {
+        cout << field_r1 << ", " << r1 << ", " << Rout / r1 << endl;
         break;
       }
 

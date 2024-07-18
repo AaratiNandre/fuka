@@ -63,38 +63,37 @@ Which results in the following:
 
 ```
 ###################### Neutron Star ######################
-            Center_COM = (-17.49060, 0, 0)
-            Coord R_IN = +3.03469
-               Coord R = [+5.99138,+6.13698] ([+8.84927,+9.06431] km)
-           Coord R_OUT = +9.10407
-               Areal R = +7.79418 [+11.51200km]
-                 NS Mb = +1.55255 (+0.46406,+1.08849,)
+            Center_COM = (-17.48695, 0, 0)
+            Coord R_IN = +3.17084
+               Coord R = [+6.01386,+6.13642] ([+8.88247,+9.06349] km)
+           Coord R_OUT = +9.51251
+               Areal R = +7.79375 [+11.51136km]
+                 NS Mb = +1.55245 (+0.51778,+1.03467,)
      Isolated ADM Mass = +1.40000
-      Quasi-local Madm = +1.38021 Diff:+0.01414
-         Quasi-local S = -0.00000
-                   Chi = -0.00000 [+0.00000]
+      Quasi-local Madm = +1.38017 Diff:+0.01416
+         Quasi-local S = +0.00000
+                   Chi = +0.00000 [+0.00000]
                  Omega = +0.00003
-       Central Density = +1.37441e-03
-        Central log(h) = +2.31847e-01
-      Central Pressure = +2.34489e-04
-    Central dlog(h)/dx = -1.55064e-15
-Central Euler Constant = +7.60031e-01
-     Integrated log(h) = +186.25550
+       Central Density = +1.37440e-03
+        Central log(h) = +2.31842e-01
+      Central Pressure = +2.34480e-04
+    Central dlog(h)/dx = -4.06477e-16
+Central Euler Constant = +7.60090e-01
+     Integrated log(h) = +186.24252
 
 ###################### Black Hole ######################
-            Center_COM = (+17.50940, 0, 0)
+            Center_COM = (+17.51305, 0, 0)
             Coord R_IN = +0.58273
-               Coord R = +1.15112 [+1.70020km]
-                SHELL1 = +2.19094
-                SHELL2 = +3.58265
-           Coord R_OUT = +9.10407
+               Coord R = +1.15118 [+1.70029km]
+                SHELL1 = +3.89414
+           Coord R_OUT = +9.51251
                Areal R = +2.80000 [+4.13560km]
-                LAPSE = [+0.39855, +0.42684]
-                  PSI = [+1.55732, +1.56189]
+                LAPSE = [+0.39888, +0.42717]
+                  PSI = [+1.55728, +1.56185]
                   Mirr = +1.40000
                    Mch = +1.40000 [+1.40000]
-                   Chi = +0.00000 [+0.00000]
-                     S = +0.00000
+                   Chi = -0.00000 [+0.00000]
+                     S = -0.00000
                  Omega = +0.00679
 
 ###################### Binary ######################
@@ -102,18 +101,18 @@ Central Euler Constant = +7.60031e-01
                      Q = +1.00000
             Separation = +35.00 [+12.50] (+51.69km)
          Orbital Omega = +0.00732
-            Komar mass = +2.77835
-              Adm mass = +2.77635, Diff: +0.00072
+            Komar mass = +2.77545
+              Adm mass = +2.77630, Diff: +0.00031
             Total Mass = +2.80000 [+2.80000]
-           Adm moment. = +8.13724
-        Binding energy = -0.02365
+           Adm moment. = +8.13446
+        Binding energy = -0.02370
             Minf * Ome = +0.02051
-            E_b / Minf = -0.00845
-                    Px = +9.05584e-17
-                    Py = -8.54493e-16
+            E_b / Minf = -0.00846
+                    Px = -1.19671e-15
+                    Py = +1.55906e-15
                     Pz = +0.00000e+00
-                  COMx = +0.00940, A-COMx = +0.00041
-                  COMy = -0.07950, A-COMy = -0.07997
+                  COMx = +0.01305, A-COMx = +0.00025
+                  COMy = -0.06489, A-COMy = -0.06531
                 A-COMz = +0.00000
 ```
 

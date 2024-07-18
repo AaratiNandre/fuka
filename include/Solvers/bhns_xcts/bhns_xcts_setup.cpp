@@ -168,23 +168,23 @@ inline void bhns_setup_boosted_3d(
 
   std::vector<double> NS_bounds;
   {
-    auto ddrPsi(compute_ddrPsi(
+    auto drPsi(compute_drPsi(
       nsspacein,
       nsconf,
       Metric_flat(nsspacein, nsshift.get_basis()),
       {0,1}
     ));
-    NS_bounds = set_arb_bounds(bconfig, NODES::BCO1, ddrPsi, 2);
+    NS_bounds = bco_u::set_arb_boundsv3(bconfig, drPsi, 2, NODES::BCO1);
   }
   std::vector<double> BH_bounds;
   {
-    auto ddrPsi(compute_ddrPsi(
+    auto drPsi(compute_drPsi(
       bhspacein,
       bhconf,
       Metric_flat(bhspacein, bhshift.get_basis()),
       {0,1}
     ));
-    BH_bounds = set_arb_bounds(bconfig, NODES::BCO2, ddrPsi, 2);
+    BH_bounds = bco_u::set_arb_boundsv3(bconfig, drPsi, 2, NODES::BCO2);
   }
 
   //for out_bounds.size > 1 - add equi-distance shells

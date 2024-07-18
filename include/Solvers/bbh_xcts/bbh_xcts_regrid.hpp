@@ -3,7 +3,7 @@
  * This file is part of the KADATH library and published under
  * https://arxiv.org/abs/2103.09911
  *
- * Author: 
+ * Author:
  * Samuel D. Tootle <tootle@itp.uni-frankfurt.de>
  * L. Jens Papenfort <papenfort@th.physik.uni-frankfurt.de>
  *
@@ -41,7 +41,7 @@ void update_bin_config(config_t& bconfig, const Space_bin_bh& space, const Scala
   using namespace ::Kadath::bco_utils;
   if(std::isnan(bconfig.set(OUTER_SHELLS)))
     bconfig.set(OUTER_SHELLS) = 0;
-  
+
   bconfig.set(Q) = bconfig(MCH, BCO1) / bconfig(MCH, BCO2);
 
   bconfig.set(MIRR,BCO1) = mirr_from_mch(bconfig(CHI, BCO1), bconfig(MCH, BCO1));
@@ -72,7 +72,7 @@ void update_bin_config(config_t& bconfig, const Space_bin_bh& space, const Scala
   }
 }
 
-inline 
+inline
 int bbh_xcts_regrid(config_t& bconfig, std::string outputfile) {
   using namespace ::Kadath::bco_utils;
   int exit_status = EXIT_SUCCESS;
@@ -103,20 +103,20 @@ int bbh_xcts_regrid(config_t& bconfig, std::string outputfile) {
     out_bounds[e] = bconfig(REXT) * (1. + e * 0.25);
 
   std::vector<int> exclusion_doms{
-    old_space.BH1, 
+    old_space.BH1,
     old_space.BH1+1,
-    old_space.BH2, 
+    old_space.BH2,
     old_space.BH2+1};
-  auto ddrPsi(compute_ddrPsi(
-    old_space, 
-    old_conf, 
-    Metric_flat(old_space, old_shift.get_basis()), 
+  auto drPsi(compute_drPsi(
+    old_space,
+    old_conf,
+    Metric_flat(old_space, old_shift.get_basis()),
     exclusion_doms, old_space.OUTER
   ));
   std::vector<double> BH1_bounds;
   std::vector<double> BH2_bounds;
-  BH1_bounds = set_arb_bounds(bconfig, BCO1, ddrPsi, old_space.BH1+2);
-  BH2_bounds = set_arb_bounds(bconfig, BCO2, ddrPsi, old_space.BH2+2);
+  BH1_bounds = set_arb_boundsv3(bconfig, drPsi, old_space.BH1+2, NODES::BCO1);
+  BH2_bounds = set_arb_boundsv3(bconfig, drPsi, old_space.BH2+2, NODES::BCO2);
 
   // Set radius of the excision boundary to the current radius so that the solver
   // starts from the originial solution
@@ -126,7 +126,7 @@ int bbh_xcts_regrid(config_t& bconfig, std::string outputfile) {
 
   Space_bin_bh space (type_coloc, bconfig(DIST), BH1_bounds, BH2_bounds, out_bounds, bconfig(BIN_RES));
   Base_tensor basis  (space, CARTESIAN_BASIS);
-  
+
   std::cout << "Resolution of old space: ";
   print_constant_space_resolution(old_space);
 
@@ -134,8 +134,8 @@ int bbh_xcts_regrid(config_t& bconfig, std::string outputfile) {
   print_constant_space_resolution(space);
 
   std::cout << "\nold bounds:" << std::endl;
-  print_bounds_from_space(old_space);  
-	
+  print_bounds_from_space(old_space);
+
   std::cout << "New bounds:" << std::endl;
   print_bounds_from_space(space);
 

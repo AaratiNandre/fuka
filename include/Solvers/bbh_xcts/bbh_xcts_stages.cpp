@@ -3,7 +3,7 @@
  * This file is part of the KADATH library and published under
  * https://arxiv.org/abs/2103.09911
  *
- * Author: 
+ * Author:
  * Samuel D. Tootle <tootle@itp.uni-frankfurt.de>
  * L. Jens Papenfort <papenfort@th.physik.uni-frankfurt.de>
  *
@@ -60,6 +60,7 @@ int bbh_xcts_solver<config_t, space_t>::solve_stage(std::string stage_text) {
     if(bconfig.control(COROT_BIN))
       std::cout << "and co-rotation conditions" << '\n';
   }
+  bool fixed_com = this->solver_stage != ECC_RED && bconfig.control(FIXED_GOMEGA);
 
   if(solver_stage == ECC_RED) {
     // determine whether to use PN estimates of the orbital frequency and adot
@@ -74,13 +75,13 @@ int bbh_xcts_solver<config_t, space_t>::solve_stage(std::string stage_text) {
     } else{
       bconfig.set(GOMEGA) = bconfig(ECC_OMEGA);
     }
-    
+
   }
 
   // setup background position vector field - only needed for ECC_RED stage
   Vector CART(space, CON, basis);
   CART = cfields.cart();
-  
+
   System_of_eqs syst (space, 0, ndom-1) ;
   // allow for a shift of the "center of mass" on the x-axis
   // enforced by a vanishing ADM linear momentum
@@ -90,11 +91,16 @@ int bbh_xcts_solver<config_t, space_t>::solve_stage(std::string stage_text) {
   } else {
     syst.add_var("ome"  , bconfig(GOMEGA)) ;
   }
-  syst.add_var("xaxis", bconfig(COM)) ;
-  syst.add_var("yaxis", bconfig(COMY)) ;
+  if(fixed_com) {
+    syst.add_cst("xaxis", bconfig(COM)) ;
+    syst.add_cst("yaxis", bconfig(COMY)) ;
+  } else {
+    syst.add_var("xaxis", bconfig(COM)) ;
+    syst.add_var("yaxis", bconfig(COMY)) ;
+  }
   syst_init(syst);
 
- 
+
   std::string bigB{"B^i = bet^i + ome * Morb^i"};
   if(solver_stage == ECC_RED) {
     syst.add_cst("adot", bconfig(ADOT));
@@ -126,20 +132,21 @@ int bbh_xcts_solver<config_t, space_t>::solve_stage(std::string stage_text) {
   // quasi-equallibrium condition if binary orbital frequency is not fixed
   if(!bconfig.control(FIXED_GOMEGA) && solver_stage != ECC_RED) {
     space.add_eq_int_inf(syst, "integ(dn(N) + 2 * dn(P)) = 0");
-    
   }
-  // minimize ADM linear momenta at infinity, Pz is zero by symmetry
-  //space.add_eq_int_inf(syst, "integ(COMx) - xaxis = 0");
-  space.add_eq_int_inf(syst, "integ(intPx) = 0");
-  space.add_eq_int_inf(syst, "integ(intPy) = 0");
-  
+  if(!fixed_com){
+    // minimize ADM linear momenta at infinity, Pz is zero by symmetry
+    //space.add_eq_int_inf(syst, "integ(COMx) - xaxis = 0");
+    space.add_eq_int_inf(syst, "integ(intPx) = 0");
+    space.add_eq_int_inf(syst, "integ(intPy) = 0");
+  }
+
   // Lapse condition BCs
   if(bconfig.control(USE_FIXED_LAPSE)) {
     syst.add_cst("nm", bconfig(FIXED_LAPSE, BCO1));
     syst.add_cst("np", bconfig(FIXED_LAPSE, BCO2));
-    
+
     space.add_bc_sphere_one(syst, "N = nm");
-    space.add_bc_sphere_two(syst, "N = np");    
+    space.add_bc_sphere_two(syst, "N = np");
   } else {
     space.add_bc_sphere_one(syst, "dn(NP) = 0");
     space.add_bc_sphere_two(syst, "dn(NP) = 0");

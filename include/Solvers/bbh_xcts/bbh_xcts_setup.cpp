@@ -118,25 +118,25 @@ inline void bbh_xcts_setup_boosted_3d(
   std::vector<double> out_bounds(1+bconfig(BIN_PARAMS::OUTER_SHELLS));
   std::vector<double> BH1_bounds;
   {
-    auto ddrPsi(compute_ddrPsi(
+    auto drPsi(compute_drPsi(
       spacein1,
       confin1,
       Metric_flat(spacein1, shiftin1.get_basis()),
       {0,1}
     ));
-    BH1_bounds = bco_u::set_arb_bounds(bconfig, BCO1, ddrPsi, 2);
+    BH1_bounds = bco_u::set_arb_boundsv3(bconfig, drPsi, 2, NODES::BCO1);
   }
   std::cout << "Bound1 done\n";
   bco_u::print_bounds("bh1",BH1_bounds);
   std::vector<double> BH2_bounds;
   {
-    auto ddrPsi(compute_ddrPsi(
+    auto drPsi(compute_drPsi(
       spacein2,
       confin2,
       Metric_flat(spacein2, shiftin2.get_basis()),
       {0,1}
     ));
-    BH2_bounds = bco_u::set_arb_bounds(bconfig, BCO2, ddrPsi, 2);
+    BH2_bounds = bco_u::set_arb_boundsv3(bconfig, drPsi, 2, NODES::BCO2);
   }
   std::cout << "Bound2 done\n";
   bco_u::print_bounds("bh2",BH2_bounds);

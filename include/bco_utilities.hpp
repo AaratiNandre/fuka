@@ -732,38 +732,44 @@ std::vector<double> set_arb_boundsv3 (config_t& bconfig,
 
   // Initial radii starting at the inner adapted radius on the
   // equitorial plane since this should be the largest radius
-  double rinit{get_radius(adapted_dom, INNER_EQUI)};
-  double r0 = rinit * 2. * bco_utils::gold_ratio;
-  double r1{r0};
-  // We only add shells out to ROUT
-  auto Rout{bconfig(ROUT, BCOidx...)};
+  double r_init{get_radius(adapted_dom, INNER_EQUI)};
+  double field_init{get_boundary_val(adapted_dom_sol, field)};
+  double scale_fac = 2.0 - std::exp(field_init);
 
   static constexpr double powerlaw_fac = 1.855;
+  double r0 = r_init * scale_fac * powerlaw_fac;
+  // We only add shells out to ROUT
+  auto Rout{bconfig(ROUT, BCOidx...)};
   if(Rout / r0 > powerlaw_fac) {
     bounds.push_back(r0);
 
     // Setup points relative to coordinate center
+    double r1{r0};
     Kadath::Point pt_r1(center_pt);
     pt_r1.set(1)  = xc + r1;
     double field_r1 = field.val_point(pt_r1);
     // end point setup
 
     // some upper bound that should never be hit!
-    auto max_shells = std::ceil((Rout - rinit)/(2.* rinit));
+    auto max_shells = std::ceil((Rout - r_init)/(2.* r_init));
 
     for(auto i = 1; i < max_shells; ++i) {
-      double rm1 = r1;
-      double field_rm1 = field_r1;
+      r0 = r1;
+      double field_r0 = field_r1;
 
-      r1  = r0 * pow(powerlaw_fac, i);
+      //r1  = r0 * pow(powerlaw_fac, i);
+      scale_fac = 2.0 - std::exp(field_r0);
+      r1 = r0 * scale_fac * powerlaw_fac;
       pt_r1.set(1)  = xc + r1;
 
       field_r1  = field.val_point(pt_r1);
+        cout << "Diag: " << field_r1 << ", " << 2. - std::exp(field_r0) << ", " 
+              << r0 * (2. - std::exp(field_r0)) << ", " << r1 << ", " << Rout / r1 << endl;
 
       // stop looking for shells once \partial_r^2 \Psi
       // is roughly flat
       // FIXME:? this will fail at local extrema!
-      if (std::fabs(field_r1) <= 1e-2 || ( Rout / r1 < bco_utils::gold_ratio)) {
+      if (std::fabs(field_r1) <= 1e-5 || ( Rout / r1 < bco_utils::gold_ratio)) {
         cout << field_r1 << ", " << r1 << ", " << Rout / r1 << endl;
         break;
       }

@@ -734,13 +734,16 @@ std::vector<double> set_arb_boundsv3 (config_t& bconfig,
   // equitorial plane since this should be the largest radius
   double r_init{get_radius(adapted_dom, INNER_EQUI)};
   double field_init{get_boundary_val(adapted_dom_sol, field)};
+  
+  // FIXME need a threashold here to ensure exp doesn't get unbounded
   double scale_fac = 2.0 - std::exp(field_init);
 
-  static constexpr double powerlaw_fac = 1.855;
-  double r0 = r_init * scale_fac * powerlaw_fac;
+  static constexpr double min_spacing_fac = 1.855;
+  double r0 = r_init * scale_fac * min_spacing_fac;
+  
   // We only add shells out to ROUT
   auto Rout{bconfig(ROUT, BCOidx...)};
-  if(Rout / r0 > powerlaw_fac) {
+  if(Rout / r0 > min_spacing_fac) {
     bounds.push_back(r0);
 
     // Setup points relative to coordinate center
@@ -757,20 +760,18 @@ std::vector<double> set_arb_boundsv3 (config_t& bconfig,
       r0 = r1;
       double field_r0 = field_r1;
 
-      //r1  = r0 * pow(powerlaw_fac, i);
+      //r1  = r0 * pow(min_spacing_fac, i);
       scale_fac = 2.0 - std::exp(field_r0);
-      r1 = r0 * scale_fac * powerlaw_fac;
+      r1 = r0 * scale_fac * min_spacing_fac;
       pt_r1.set(1)  = xc + r1;
 
       field_r1  = field.val_point(pt_r1);
-        cout << "Diag: " << field_r1 << ", " << 2. - std::exp(field_r0) << ", " 
-              << r0 * (2. - std::exp(field_r0)) << ", " << r1 << ", " << Rout / r1 << endl;
 
       // stop looking for shells once \partial_r^2 \Psi
       // is roughly flat
       // FIXME:? this will fail at local extrema!
       if (std::fabs(field_r1) <= 1e-5 || ( Rout / r1 < bco_utils::gold_ratio)) {
-        cout << field_r1 << ", " << r1 << ", " << Rout / r1 << endl;
+        // cout << field_r1 << ", " << r1 << ", " << Rout / r1 << endl;
         break;
       }
 
@@ -781,15 +782,12 @@ std::vector<double> set_arb_boundsv3 (config_t& bconfig,
         std::cerr << "r0: "  << r0 << '\n'
                   << "r1: "  << r1 << '\n'
                   << "max_shells: " << max_shells << '\n';
-        // std::_Exit(EXIT_FAILURE);
       }
     }
   }
   // Add ROUT as the last bound
   bounds.push_back(Rout);
   bconfig(NSHELLS, BCOidx...) = bounds.size() - 3;
-  std::cout << "size: " << bounds.size() << '\n';
-  std::cout << "shells: " << bounds.size() - 3 << '\n';
   return bounds;
 }
 

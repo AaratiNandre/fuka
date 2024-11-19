@@ -641,55 +641,50 @@ std::vector<double> set_arb_bounds (config_t& bconfig, const int bco,
 
   // Initial radii starting at the inner adapted radius on the
   // equitorial plane since this should be the largest radius
-  double rinit{get_radius(adapted_dom, INNER_EQUI)};
-  double r0 = rinit * 2. * bco_utils::gold_ratio;
-  double r1{bconfig(ROUT, bco)};
+  auto r0{get_radius(adapted_dom, INNER_EQUI)};
   // We only add shells out to ROUT
+  auto r1{bconfig(ROUT,bco)};
   auto Rout{r1};
-  printf("%f, %f, %f\n", rinit, r0, r1);
-  if(Rout / r0 > bco_utils::gold_ratio) {
-    bounds.push_back(r0);
 
-    // some upper bound that should never be hit!
-    auto max_shells = std::ceil((Rout - r0)/(3.* r0));
-    for(auto i = 0; i < max_shells; ++i) {
+  // some upper bound that should never be hit!
+  auto max_shells = std::ceil((Rout - r0)/(3.* r0));
+  for(auto i = 0; i < max_shells; ++i) {
 
-      pt.set(1) = xc + r0;
+    pt.set(1) = xc + r0;
 
-      // stop looking for shells once \partial_r^2 \Psi
-      // is roughly flat
-      // FIXME:? this will fail at local extrema!
-      if (ddrconf_sol.val_point(pt) < 0.01)
-        break;
+    // stop looking for shells once \partial_r^2 \Psi
+    // is roughly flat
+    // FIXME:? this will fail at local extrema!
+    if (ddrconf_sol.val_point(pt) < 0.01)
+      break;
 
-      // get new shell boundary outer radius
-      r1 = gen_shell_bound_radius(ddrconf_sol, r0, r1, xc, threshold);
+    // get new shell boundary outer radius
+    r1 = gen_shell_bound_radius(ddrconf_sol, r0, r1, xc, threshold);
 
-      // check for minimum spacing between last shell boundary
-      // and Rout
-      if (Rout / r1 > bco_utils::gold_ratio) {
-        #ifdef DEBUG
-        cout << "Rout/r1: " << Rout / r1 << ", Success.\n";
-        #endif
-        bounds.push_back(r1);
-      }
-      else {
-        #ifdef DEBUG
-        cout << "Rout/r1: " << Rout / r1 << ", failed.\n";
-        #endif
-        break;
-      }
+    // check for minimum spacing between last shell boundary
+    // and Rout
+    if (Rout / r1 > bco_utils::gold_ratio) {
+      #ifdef DEBUG
+      cout << "Rout/r1: " << Rout / r1 << ", Success.\n";
+      #endif
+      bounds.push_back(r1);
+    }
+    else {
+      #ifdef DEBUG
+      cout << "Rout/r1: " << Rout / r1 << ", failed.\n";
+      #endif
+      break;
+    }
 
-      // update variables for finding next shell
-      r0 = r1;
-      r1 = Rout;
-      if(i == max_shells - 1){
-        std::cerr << "Max iterations hit in setting CO bounds. Something went very wrong!\n";
-        std::cerr << "r0: "  << r0 << '\n'
-                  << "r1: "  << r1 << '\n'
-                  << "max_shells: " << (Rout - r0)/(3.* r0) << '\n';
-        std::_Exit(EXIT_FAILURE);
-      }
+    // update variables for finding next shell
+    r0 = r1;
+    r1 = Rout;
+    if(i == max_shells - 1){
+      std::cerr << "Max iterations hit in setting CO bounds. Something went very wrong!\n";
+      std::cerr << "r0: "  << r0 << '\n'
+                << "r1: "  << r1 << '\n'
+                << "max_shells: " << (Rout - r0)/(3.* r0) << '\n';
+      std::_Exit(EXIT_FAILURE);
     }
   }
   // Add ROUT as the last bound
@@ -734,13 +729,13 @@ std::vector<double> set_arb_boundsv3 (config_t& bconfig,
   // equitorial plane since this should be the largest radius
   double r_init{get_radius(adapted_dom, INNER_EQUI)};
   double field_init{get_boundary_val(adapted_dom_sol, field)};
-  
+
   // FIXME need a threashold here to ensure exp doesn't get unbounded
   double scale_fac = 2.0 - std::exp(field_init);
 
   static constexpr double min_spacing_fac = 1.855;
   double r0 = r_init * scale_fac * min_spacing_fac;
-  
+
   // We only add shells out to ROUT
   auto Rout{bconfig(ROUT, BCOidx...)};
   if(Rout / r0 > min_spacing_fac) {
@@ -769,7 +764,7 @@ std::vector<double> set_arb_boundsv3 (config_t& bconfig,
 
       // stop looking for shells once \partial_r^2 \Psi
       // is roughly flat
-      // FIXME:? this will fail at local extrema!
+      // Note: this will fail at local extrema!
       if (std::fabs(field_r1) <= 1e-5 || ( Rout / r1 < bco_utils::gold_ratio)) {
         // cout << field_r1 << ", " << r1 << ", " << Rout / r1 << endl;
         break;

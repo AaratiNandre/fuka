@@ -62,9 +62,14 @@ template <typename T> Array<T>::Array (int i, int j, int k) : dimensions(3){
 // Copy constructor
 template <typename T> Array<T>::Array (const Array<T>& so) : dimensions(so.dimensions){
 	nbr = so.nbr ;
+  	if (nbr <0) {
+            fprintf(stderr, "array exceeded the 32-bit integer limit.\n");
+	    fflush(stderr);
+	}
+         
 	data = MemoryMapper::get_memory<T>(nbr);
 
-	for (int i=0 ; i<nbr ; i++)
+	for (size_t i=0 ; i<nbr ; i++)
 	    data[i] = so.data[i] ;
 }
 

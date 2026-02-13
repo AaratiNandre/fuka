@@ -26,9 +26,28 @@
 #include "Solvers/bns_xcts/bns_xcts_driver.hpp"
 #include "Solvers/bns_xcts/bns_xcts_solver.hpp"
 #include "Solvers/sequences/parameter_sequence.hpp"
+#include <execinfo.h>
+#include <signal.h>
+#include <unistd.h>
+#include <stdlib.h>
+#include <stdio.h>
+void handler(int sig) {
+  void *array[20];
+  size_t size;
+
+// get void*'s for all entries on the stack
+  size = backtrace(array, 20);
+
+// print out all the frames to stderr
+  fprintf(stderr, "Error: signal %d:\n", sig);
+  backtrace_symbols_fd(array, size, STDERR_FILENO);
+  exit(1);
+}
 
 
 int main(int argc, char** argv) {
+  signal(SIGSEGV, handler); // catch segmentation fault
+signal(SIGABRT, handler); // catch abort (triggered by free() errors)
   int rc = MPI_Init(&argc, &argv) ;
   if (rc!=MPI_SUCCESS) {
     cerr << "Error starting MPI" << endl ;
